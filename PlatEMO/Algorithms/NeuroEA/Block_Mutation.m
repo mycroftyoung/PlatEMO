@@ -42,19 +42,9 @@ classdef Block_Mutation < BLOCK
                 obj.nDec = size(ParentDec,2);
                 obj.ParameterAssign();
             end
-            r          = ParaSampling(size(ParentDec),obj.Weight(:,1),obj.Fit);
-            obj.output = ParentDec + repmat(Problem.upper-Problem.lower,size(ParentDec,1),1).*r;
+            type       = reshape(sum(rand(numel(ParentDec),1)>obj.Fit',2)+1,size(ParentDec));
+            R          = repmat(randn(size(ParentDec,1),1),1,size(ParentDec,2)).*reshape(obj.Weight(type,1),size(ParentDec));
+            obj.output = ParentDec + repmat(Problem.upper-Problem.lower,size(ParentDec,1),1).*R;
         end
-    end
-end
-
-function r = ParaSampling(xy,weight,fit)
-% Parameter sampling
-
-    r    = repmat(randn(xy(1),1),1,xy(2));
-    type = arrayfun(@(S)find(rand<=fit,1),zeros(xy));
-    for i = 1 : length(fit)
-        index = type == i;
-        r(index) = r(index)*weight(i,1);
     end
 end

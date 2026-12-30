@@ -37,28 +37,16 @@ classdef Block_Crossover < BLOCK
         end
         %% Main procedure of the block
         function Main(obj,Problem,Precursors,Ratio)
-            ParentDec = obj.Gather(Problem,Precursors,Ratio,2,obj.nParents);
-            R = zeros(size(ParentDec,1)-size(ParentDec,1)./obj.nParents,size(ParentDec,2));
-            for i = 1 : obj.nParents-1
-                R(i:obj.nParents-1:end,:) = ParaSampling([size(ParentDec,1)./obj.nParents,size(R,2)],obj.Weight(:,(i-1)*3+1:(i-1)*3+2),obj.Fit(:,i));
-            end
-            OffDec = zeros(size(ParentDec,1)./obj.nParents,size(ParentDec,2));
-            for i = 1 : size(OffDec,1)
-                r = R((i-1)*(obj.nParents-1)+1:i*(obj.nParents-1),:);
-                OffDec(i,:) = sum([1-sum(r,1);r].*ParentDec((i-1)*obj.nParents+1:i*obj.nParents,:),1);
-            end
+            ParentDec  = obj.Gather(Problem,Precursors,Ratio,2,obj.nParents);
+            [N,D]      = size(ParentDec);
+            ParentDec  = reshape(ParentDec,obj.nParents,N./obj.nParents,D);
+            weight1    = reshape(obj.Weight(:,1:2:end),[],1);
+            weight2    = reshape(obj.Weight(:,2:2:end),[],1);
+            type       = reshape(sum(rand((N-N./obj.nParents)*D,1)>repmat(obj.Fit,1,N./obj.nParents*D)',2)+1+repmat((0:obj.nParents-2)'*obj.nSets,N./obj.nParents*D,1),[],D);
+            R          = reshape(repmat(randn(N-N./obj.nParents,1),1,D).*weight1(type)+weight2(type),obj.nParents-1,N./obj.nParents,D);
+            R          = cat(1,1-sum(R,1),R);
+            OffDec     = reshape(sum(ParentDec.*R,1),[],D);
             obj.output = min(repmat(Problem.upper,size(OffDec,1),1),max(repmat(Problem.lower,size(OffDec,1),1),OffDec));
         end
-    end
-end
-
-function r = ParaSampling(xy,weight,fit)
-% Parameter sampling
-
-    r    = repmat(randn(xy(1),1),1,xy(2));
-    type = arrayfun(@(S)find(rand<=fit,1),zeros(xy));
-    for i = 1 : length(fit)
-        index = type == i;
-        r(index) = r(index)*weight(i,1) + weight(i,2);
     end
 end

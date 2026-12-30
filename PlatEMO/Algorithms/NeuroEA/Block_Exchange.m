@@ -33,9 +33,10 @@ classdef Block_Exchange < BLOCK
         %% Main procedure of the block
         function Main(obj,Problem,Precursors,Ratio)
             ParentDec  = obj.Gather(Problem,Precursors,Ratio,2,obj.nParents);
-            selected   = arrayfun(@(S)find(rand<=obj.Fitness,1),zeros(size(ParentDec,1)/obj.nParents,size(ParentDec,2)));
-            selected   = selected + repmat((0:size(selected,1)-1)'*obj.nParents,1,size(ParentDec,2));
-            selected   = selected + repmat((0:size(selected,2)-1)*size(ParentDec,1),size(selected,1),1);
+            [N,D]      = size(ParentDec);
+            selected   = reshape(sum(rand(N./obj.nParents*D,1)>obj.Fitness,2)+1,N./obj.nParents,D);
+            selected   = selected + repmat((0:N/obj.nParents-1)'*obj.nParents,1,D);
+            selected   = selected + repmat((0:D-1)*N,N./obj.nParents,1);
             obj.output = ParentDec(selected);
         end
     end
